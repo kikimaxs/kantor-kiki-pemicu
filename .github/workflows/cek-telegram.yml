@@ -1,0 +1,38 @@
+# Cek Telegram tiap ±5 menit (repo publik = menit GitHub gratis).
+name: Cek Telegram
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "17 3 1 * *"   # sekali sebulan: tanda aktif supaya jadwal tidak dimatikan GitHub
+  workflow_dispatch:
+
+concurrency:
+  group: cek-telegram
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  cek:
+    if: github.event.schedule != '17 3 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek pesan
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          PEMICU_PAT: ${{ secrets.PEMICU_PAT }}
+        run: python3 cek.py
+
+  tetap-aktif:
+    if: github.event.schedule == '17 3 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +%F > .terakhir-aktif
+          git config user.name "pemicu"; git config user.email "pemicu@users.noreply.github.com"
+          git add .terakhir-aktif && git commit -qm "tetap aktif" && git push -q || true
